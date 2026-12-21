@@ -52,4 +52,4 @@ class Translation:
             print("lang1 ", lang,"\t sentence ", sentence, "\t repr(sentence) ", repr(sentence))
             return sentence
         sentences = split_sentences(sentence)
-        return None #" ".join(self._translate_batch(lang, sentences))
+        return None #" ".join(self._translate_batch(lang, sentences)) 
