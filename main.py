@@ -11,17 +11,22 @@ if __name__ == "__main__":
 
     DETECTION_MODEL = "papluca/xlm-roberta-base-language-detection"
 
+
+
     TRANSLATION_MODELS = {
     "it": "Helsinki-NLP/opus-mt-it-en",
     "fr": "Helsinki-NLP/opus-mt-fr-en",
     }
 
     DETECTION = Detection(DETECTION_MODEL)
+
     TRANSLATION = Translation(TRANSLATION_MODELS)
     #print(TRANSLATION.translate_to_en("Ciao, come va? Tutto bene."))
 
     with ThreadPoolExecutor(max_workers=12) as executor:
         CLEAN_COMMENTS["comment"] = list(executor.map(DETECTION.detect_language, CLEAN_COMMENTS["comment"]))
+
+    print(DETECTION.num)
 
         #CLEAN_COMMENTS["comment"] = list(executor.map(TRANSLATION.translate_to_en, CLEAN_COMMENTS["comment"]))
     #print(CLEAN_COMMENTS)
