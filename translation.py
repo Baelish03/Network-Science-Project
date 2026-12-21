@@ -1,9 +1,8 @@
 import torch
 from functools import lru_cache
-from langdetect import detect, DetectorFactory
-from transformers import AutoTokenizer, AutoModelForSeq2SeqLM, pipeline
+from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
 import re
-from transformers.utils import logging
+#from transformers.utils import logging
 
 
 def split_sentences(text):
@@ -12,12 +11,9 @@ def split_sentences(text):
 
 class Translation:
     def __init__(self, models):
-        #DetectorFactory.seed = 0
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self.models = models
         #logging.disable_progress_bar()
-        model_ckpt = "papluca/xlm-roberta-base-language-detection"
-        self.pipe = pipeline("text-classification", model=model_ckpt)
 
     @lru_cache(maxsize=None)
     def _load(self, lang):
@@ -38,18 +34,11 @@ class Translation:
             out += tok.batch_decode(generated, skip_special_tokens=True)
         return out
 
-    def translate_to_en(self, sentence):
-        try:
-            lang = self.pipe(sentence, top_k=1, truncation=True)[0]["label"]
-            #print(lang)
-            #lang = detect(sentence)
-        except Exception:
-            print("sentence ", sentence)
-            return sentence
+    def translate_to_en(self, sentence, lang):
         if lang == "en":
             return sentence
         if lang not in self.models:
             print("lang1 ", lang,"\t sentence ", sentence, "\t repr(sentence) ", repr(sentence))
             return sentence
         sentences = split_sentences(sentence)
-        return None #" ".join(self._translate_batch(lang, sentences)) 
+        return " ".join(self._translate_batch(lang, sentences))
