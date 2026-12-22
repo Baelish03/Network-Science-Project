@@ -11,7 +11,7 @@ if __name__ == "__main__":
                         usecols="B, C, D, H",
                         names=["username", "comment", "timestamp", "likes"])
     CLEAN_COMMENTS = COMMENTS.remove_white_comments()
-    CLEAN_COMMENTS = CLEAN_COMMENTS.df.head(100) # head for fast debug
+    CLEAN_COMMENTS = CLEAN_COMMENTS.df#.head(100) # head for fast debug
     print("READ AND CLEAN TIME: ", time.time() - START_TIME)
 
     DETECTION_MODEL = "papluca/xlm-roberta-base-language-detection"

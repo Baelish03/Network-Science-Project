@@ -4,6 +4,8 @@ import re
 from transformers import pipeline
 #from transformers.utils import logging
 import emoji
+from tqdm.auto import tqdm
+
 
 class Detection:
     """
@@ -66,9 +68,11 @@ class Detection:
         # Only run the model on texts that contain at least one alphabetic char
         idx = [i for i, t in enumerate(cleaned) if any(c.isalpha() for c in t)]
         # Batch inference; truncation=True clips long inputs to the model limit
-        preds = self.pipe([cleaned[i] for i in idx], batch_size=batch_size,
-                          padding=True, truncation=True)
-        # Scatter predictions back to their original positions
-        for i, p in zip(idx, preds):
-            langs[i] = p["label"]
+        for start in tqdm(range(0, len(idx), batch_size), desc="detect", unit="batch"):
+            batch_idx = idx[start:start + batch_size]
+            preds = self.pipe([cleaned[i] for i in batch_idx], batch_size=batch_size,
+                            padding=True, truncation=True)
+            # Scatter predictions back to their original positions
+            for i, p in zip(batch_idx, preds):
+                langs[i] = p["label"]
         return langs

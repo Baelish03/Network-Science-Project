@@ -4,10 +4,11 @@ One model is used per source language. Inference runs on the CPU.
 """
 
 import re
+from collections import defaultdict
 import torch
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
-from collections import defaultdict
 import emoji
+from tqdm.auto import tqdm
 #from transformers.utils import logging
 
 class Translation:
@@ -66,9 +67,10 @@ class Translation:
         Raises:
             KeyError: If no model was loaded for `lang`.
         """
+
         tok, model = self.tok_model[lang]
         out = []
-        for i in range(0, len(sentences), batch_size):
+        for i in tqdm(range(0, len(sentences), batch_size), desc=lang, unit="batch"):
             batch = sentences[i:i + batch_size]
             # Pad to the longest sentence in the batch to get a rectangular tensor.
             inputs = tok(batch, return_tensors="pt", padding=True,
@@ -125,7 +127,8 @@ class Translation:
             items = [(i, s, tr) for i, (t, l) in enumerate(zip(texts, langs)) if l == lang
             for s, tr in self.split_pieces(str(t))]
             # similar lengths in the same batch = less padding
-            order = sorted((k for k, it in enumerate(items) if it[2]), key=lambda k: len(items[k][1]))
+            order = sorted((k for k, it in enumerate(items) if it[2]),
+                           key=lambda k: len(items[k][1]))
             done = self.translate_batch(lang, [items[k][1] for k in order], batch_size)
             result = dict(zip(order, done))
             parts = defaultdict(list)
