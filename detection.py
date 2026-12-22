@@ -1,7 +1,6 @@
 """Language detection for short, noisy social media text (e.g. comments)."""
 
 import re
-import torch
 from transformers import pipeline
 #from transformers.utils import logging
 import emoji
@@ -11,8 +10,6 @@ class Detection:
     Detect the language of a text with a Hugging Face text-classification model.
 
     Attributes:
-        num (int): Counter for unexpected/mislabeled languages. Only used by
-            the commented-out fallback logic in `detect_language`.
         pipe (transformers.Pipeline): Text-classification pipeline whose
             labels are language codes.
     """
@@ -49,34 +46,29 @@ class Detection:
         # Collapse multiple spaces/newlines and strip both ends
         return " ".join(text.split())
 
-    def detect_language(self, text: str) -> str:
+    def detect_language(self, texts: list[str], batch_size=4) -> list[str]:
         """
-        Predict the language of a single text.
+        Detect the language of a batch of raw texts.
 
         Args:
-            text (str): Raw input text (cleaned internally).
+            texts (Iterable[str]): Raw input texts (already coerced to str).
+            batch_size (int): Inference batch size for the pipeline.
 
         Returns:
-            Optional[str]: The model's top label (language code); "en" if no
-                letters remain after cleaning; None if inference fails.
+            list[str]: One language label per input text. Texts with no
+            alphabetic characters after cleaning (empty, digits, punctuation,
+            emojis only) fall back to "en".
         """
-        cleaned = self.clean(text)
-        if not any(c.isalpha() for c in cleaned):
-            return "en" # Only emojis, punctuation or digits: nothing to classify, default to "en"
-        try:
-            # Returns [{"label": str, "score": float}]
-            # truncation=True cuts inputs longer than the model's maximum length
-            scores = self.pipe(cleaned, top_k=1, truncation=True)
-            lang = scores[0]["label"]
-        except Exception:
-            #print("sentence ", cleaned) # Print the problematic text for debugging
-            return "en"
-
-        # old debugging stuff
-        #if lang not in ["en", "it", "fr", "es", "pt", "de"]:
-            #print("lang ", lang, "\tscores ", scores,
-            #"\t text ", text, "\t repr(cleaned) ", repr(cleaned))
-            #self.num += 1
-            # in the test there are 42 over 1000 comments with weird languages or mislabeled
-            #lang = "fr" # fallback
-        return lang
+        # Clean every text first; also normalizes non-str input via str()
+        cleaned = [self.clean(str(t)) for t in texts]
+        # Default label for texts without any letter: classifier would see ""
+        langs = ["en"] * len(cleaned)
+        # Only run the model on texts that contain at least one alphabetic char
+        idx = [i for i, t in enumerate(cleaned) if any(c.isalpha() for c in t)]
+        # Batch inference; truncation=True clips long inputs to the model limit
+        preds = self.pipe([cleaned[i] for i in idx], batch_size=batch_size,
+                          padding=True, truncation=True)
+        # Scatter predictions back to their original positions
+        for i, p in zip(idx, preds):
+            langs[i] = p["label"]
+        return langs
