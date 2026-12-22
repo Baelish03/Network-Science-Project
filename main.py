@@ -11,18 +11,16 @@ if __name__ == "__main__":
                         usecols="B, C, D, H",
                         names=["username", "comment", "timestamp", "likes"])
     CLEAN_COMMENTS = COMMENTS.remove_white_comments()
-    CLEAN_COMMENTS = CLEAN_COMMENTS.df
+    CLEAN_COMMENTS = CLEAN_COMMENTS.df#.head(100) # head for fast debug
     print("READ AND CLEAN TIME: ", time.time() - START_TIME)
 
     DETECTION_MODEL = "papluca/xlm-roberta-base-language-detection"
     DETECTION = Detection(DETECTION_MODEL)
-    with ThreadPoolExecutor(max_workers=24) as executor:
-        CLEAN_COMMENTS["lang"] = list(executor.map(DETECTION.detect_language,
-                                                   CLEAN_COMMENTS["comment"]))
+
+    CLEAN_COMMENTS["lang"] = DETECTION.detect_language(CLEAN_COMMENTS["comment"])
     print("DETECTING LANGUAGE TIME: ", time.time() - START_TIME)
 
     #print(CLEAN_COMMENTS)
-
 
     TRANSLATION_MODELS = {
     "it": "Helsinki-NLP/opus-mt-it-en",
@@ -33,12 +31,9 @@ if __name__ == "__main__":
     "nl": "Helsinki-NLP/opus-mt-nl-en",
     }
     TRANSLATION = Translation(TRANSLATION_MODELS)
-    #print(TRANSLATION.translate_to_en("Ciao, come va? Tutto bene."))
-    with ThreadPoolExecutor(max_workers=24) as executor:
-        CLEAN_COMMENTS["tranlated"] = list(tqdm(executor.map(TRANSLATION.translate_to_en,
-                                                             CLEAN_COMMENTS["comment"],
-                                                             CLEAN_COMMENTS["lang"]),
-        total=len(CLEAN_COMMENTS), desc="Translating"))
+    CLEAN_COMMENTS["tranlated"] = TRANSLATION.translate_to_en(                                                   CLEAN_COMMENTS["comment"], CLEAN_COMMENTS["lang"])
+
+    print(CLEAN_COMMENTS)
     print("TRANSLATING TIME: ", time.time() - START_TIME)
 
-    CLEAN_COMMENTS.to_excel("Tranlated-comments.xlsx")
+    #CLEAN_COMMENTS.to_excel("Tranlated-comments.xlsx")

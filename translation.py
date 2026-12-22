@@ -6,6 +6,7 @@ One model is used per source language. Inference runs on the CPU.
 import re
 import torch
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
+from collections import defaultdict
 #from transformers.utils import logging
 
 class Translation:
@@ -49,9 +50,6 @@ class Translation:
 
         Raises:
             KeyError: If no model was loaded for `lang`.
-
-        Note:
-            Inputs longer than 512 tokens are silently truncated.
         """
         tok, model = self.tok_model[lang]
         out = []
@@ -59,7 +57,7 @@ class Translation:
             batch = sentences[i:i + batch_size]
             # Pad to the longest sentence in the batch to get a rectangular tensor.
             inputs = tok(batch, return_tensors="pt", padding=True,
-                         truncation=True, max_length=512)
+                         truncation=True)
             # Inference only: no gradients are needed.
             with torch.no_grad():
                 generated = model.generate(**inputs)
@@ -83,26 +81,41 @@ class Translation:
         parts = re.split(r'(?<=[.!?])\s+', text.strip())
         return [p for p in parts if p]
 
-    def translate_to_en(self, sentence: str, lang: str) -> str:
-        """Translate a text into English.
+    def translate_to_en(self, texts: list[str], langs: list[str], batch_size=32) -> list[str]:
+        """Translate a collection of texts to English, mixing source languages.
+
+        Each text is split into sentences with `split_sentences`, then all
+        sentences of the same source language are translated together in
+        batches. Sentences are sorted by length before batching so that
+        sentences of similar length share a batch, which reduces padding
+        and speeds up inference. Translated sentences are re-joined and put
+        back in the original position of their text.
+
+        Texts whose language has no loaded model are left unchanged.
 
         Args:
-            sentence: Text to translate; it may contain several sentences.
-            lang: Source language code.
+            texts: Iterable of texts to translate. Each text is converted
+                to `str` before splitting.
+            langs: Source language code for each text, in the same order.
+                Must have the same length as `texts`. Codes must be keys of
+                `self.tok_model` to be translated.
+            batch_size: Number of sentences per forward pass, forwarded to
+                `translate_batch`.
 
         Returns:
-            The English translation. The input is returned unchanged if it is
-            already English or if no model is available for `lang`.
-
-        Note:
-            Sentences are joined with single spaces, so the original line
-            breaks are lost.
+            A list with the translated texts, in the same order as `texts`.
         """
-        if lang == "en":
-            return sentence
-        # Unsupported language: fall back to the original text without an error.
-        if lang not in self.models:
-            #print("lang1 ", lang,"\t sentence ", sentence, "\t repr(sentence) ", repr(sentence))
-            return sentence
-        sentences = self.split_sentences(sentence)
-        return " ".join(self.translate_batch(lang, sentences))
+        out = list(texts)
+        for lang in self.tok_model:
+            items = [(i, s) for i, (t, l) in enumerate(zip(texts, langs)) if l == lang
+                        for s in self.split_sentences(str(t))]
+            # similar lengths in the same batch = less padding
+            order = sorted(range(len(items)), key=lambda k: len(items[k][1]))
+            done = self.translate_batch(lang, [items[k][1] for k in order], batch_size)
+            result = dict(zip(order, done))
+            parts = defaultdict(list)
+            for k, (i, _) in enumerate(items):
+                parts[i].append(result[k])
+            for i, p in parts.items():
+                out[i] = " ".join(p)
+        return out
