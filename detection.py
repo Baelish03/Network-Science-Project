@@ -13,8 +13,6 @@ class Detection:
     Attributes:
         num (int): Counter for unexpected/mislabeled languages. Only used by
             the commented-out fallback logic in `detect_language`.
-        device (str): "cuda" if a GPU is available, otherwise "cpu".
-            Note: it is not currently passed to the pipeline.
         pipe (transformers.Pipeline): Text-classification pipeline whose
             labels are language codes.
     """
@@ -27,7 +25,6 @@ class Detection:
                 a language identification model. The format of the returned
                 labels (e.g. "en", "it") depends on this model.
         """
-        self.device = "cuda" if torch.cuda.is_available() else "cpu"
         #logging.disable_progress_bar()
         self.pipe = pipeline("text-classification", model=model_ckpt)
 
@@ -73,7 +70,7 @@ class Detection:
             lang = scores[0]["label"]
         except Exception:
             print("sentence ", cleaned) # Print the problematic text for debugging
-            return None
+            return "en"
 
         # old debugging stuff
         #if lang not in ["en", "it", "fr", "es", "pt", "de"]:

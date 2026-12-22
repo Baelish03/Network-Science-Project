@@ -13,7 +13,7 @@ if __name__ == "__main__":
 
     DETECTION_MODEL = "papluca/xlm-roberta-base-language-detection"
     DETECTION = Detection(DETECTION_MODEL)
-    with ThreadPoolExecutor(max_workers=12) as executor:
+    with ThreadPoolExecutor(max_workers=24) as executor:
         CLEAN_COMMENTS["lang"] = list(executor.map(DETECTION.detect_language, CLEAN_COMMENTS["comment"]))
     print("DETECTING LANGUAGE TIME: ", time.time() - START_TIME)
 
@@ -24,15 +24,14 @@ if __name__ == "__main__":
     "it": "Helsinki-NLP/opus-mt-it-en",
     "fr": "Helsinki-NLP/opus-mt-fr-en",
     "es": "Helsinki-NLP/opus-mt-es-en",
-    "pt": "Helsinki-NLP/opus-mt-pt-en",
+    "pt": "geralt/Opus-mt-pt-en",
     "de": "Helsinki-NLP/opus-mt-de-en",
     "nl": "Helsinki-NLP/opus-mt-nl-en",
     }
     TRANSLATION = Translation(TRANSLATION_MODELS)
     #print(TRANSLATION.translate_to_en("Ciao, come va? Tutto bene."))
-    with ThreadPoolExecutor(max_workers=12) as executor:
+    with ThreadPoolExecutor(max_workers=24) as executor:
         CLEAN_COMMENTS["comment"] = list(executor.map(TRANSLATION.translate_to_en, CLEAN_COMMENTS["comment"], CLEAN_COMMENTS["lang"]))
     print("TRANSLATING TIME: ", time.time() - START_TIME)
     print(CLEAN_COMMENTS)
 
-    # FAI UNA ROBA: DIVIDI DETECTION E TRANSLATION, PARALLELIZZATE ENTRAMBE, PRIMA DETECTION E SALVA LE LINGUE TROVATE CHE PUÒ ESSERE UTILE PER L'ANALISI DATI
