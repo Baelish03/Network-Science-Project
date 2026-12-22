@@ -69,7 +69,7 @@ class Detection:
             scores = self.pipe(cleaned, top_k=1, truncation=True)
             lang = scores[0]["label"]
         except Exception:
-            print("sentence ", cleaned) # Print the problematic text for debugging
+            #print("sentence ", cleaned) # Print the problematic text for debugging
             return "en"
 
         # old debugging stuff
