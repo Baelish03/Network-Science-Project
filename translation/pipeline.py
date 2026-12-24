@@ -45,5 +45,5 @@ def run(input_name: str = "Post01_1k_comments.xlsx",
     time3 = time.time()
     #print("TRANSLATING TIME: ", time3 - time2, "\tTOTAL TIME: ", time3 - start_time)
 
-    clean_comments.to_excel(TRAN_DIR / output_name)
+    clean_comments.to_excel(TRAN_DIR / output_name, index=False)
     return clean_comments
